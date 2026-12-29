@@ -1,0 +1,31 @@
+# File được ghi tự động bởi chương trình. Bản trước đó (kèm chú thích) nằm ở config.yaml.bak
+mode: simulate
+trunk_interface: ether1
+devices:
+- name: AP1
+  host: 192.168.1.201
+  device_type: mikrotik_routeros
+  username: admin
+- name: AP2
+  host: 192.168.1.202
+  device_type: mikrotik_routeros
+  username: admin
+- name: AP3
+  host: 192.168.1.203
+  device_type: mikrotik_routeros
+  username: admin
+ssids:
+- name: CORP-WIFI
+  vlan: 10
+  security: wpa2-psk
+  passphrase: CHANGE_ME_BEFORE_REAL_USE
+  action: create
+- name: STAFF-WIFI
+  action: update
+  vlan: 30
+  security: wpa2-psk
+  passphrase: CHANGE_ME_BEFORE_REAL_USE
+- name: GUEST-WIFI
+  action: update
+  vlan: 20
+  security: open

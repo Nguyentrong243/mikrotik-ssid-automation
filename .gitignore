@@ -1,0 +1,13 @@
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+snapshots/
+snapshots-mock/
+*.log
+history.jsonl
+history.mock.jsonl
+config.mock.yaml
+schedules.mock.json
+*.bak
+*.tmp
