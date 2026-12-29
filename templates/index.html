@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="token" content="{{ token }}">
+<title>Quản lý SSID</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body data-mock="{{ 1 if mock else 0 }}">
+<header class="top">
+  <div class="brand">
+    <h1>Quản lý SSID</h1>
+    <span id="modeBadge" class="badge"></span>
+    {% if mock %}<span class="badge warn">GIẢ LẬP</span>{% endif %}
+  </div>
+  <div class="tools">
+    <label class="chk" title="Chỉ xem lệnh sẽ chạy, không thay đổi AP"><input type="checkbox" id="dry"> Dry-run</label>
+    <label class="chk" title="Xuất file .rsc trên AP trước khi đổi (chỉ với nút Áp dụng config.yaml)"><input type="checkbox" id="backup"> Backup .rsc</label>
+    <span id="pwBox" class="pw">
+      <input type="password" id="pw" placeholder="Mật khẩu SSH của AP" autocomplete="off">
+      <button id="pwSave" class="btn small">Lưu</button>
+      <span id="pwOk" class="ok" hidden>đã nhập</span>
+    </span>
+    <button id="refresh" class="btn">Làm mới</button>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="card-head"><h2>Thiết bị (AP)</h2><span id="checked" class="muted"></span></div>
+    <div id="devices" class="devices"></div>
+    <form id="addDev" class="inline">
+      <input id="devName" placeholder="Tên AP (vd AP3)" maxlength="16" required>
+      <input id="devHost" placeholder="Địa chỉ IP (vd 192.168.1.203)" required>
+      <button class="btn">+ Thêm AP</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Ma trận SSID × AP</h2>
+      <div class="row">
+        <button id="exportXlsx" class="btn" title="Tải file Excel: trạng thái AP, ma trận SSID, lịch sử thay đổi, lịch bật/tắt">Xuất báo cáo Excel</button>
+        <button id="applyAll" class="btn primary">Áp dụng config.yaml cho tất cả AP</button>
+      </div>
+    </div>
+    <div class="table-wrap"><table id="matrix"></table></div>
+    <p class="legend">
+      <span class="chip ok">VLAN 10 · open</span> có và đúng
+      <span class="chip warn">dở dang</span> tạo dở, cần sửa
+      <span class="chip none">—</span> chưa có
+      <span class="chip dis">tắt · VLAN 20</span> SSID đang tắt (không phát)
+      <span class="chip off">offline</span> không kết nối được
+    </p>
+  </section>
+
+  <div class="two">
+    <section class="card">
+      <div class="card-head"><h2 id="formTitle">Thêm / sửa SSID</h2></div>
+      <form id="ssidForm" class="stack">
+        <label>Tên SSID<input id="fName" maxlength="12" pattern="[A-Za-z0-9_\-]{1,12}" required placeholder="vd STAFF-WIFI"></label>
+        <label>VLAN<input id="fVlan" type="number" min="1" max="4094" required placeholder="1 - 4094"></label>
+        <p id="vlanWarn" class="warnline" hidden></p>
+        <label>Bảo mật
+          <select id="fSec"><option value="open">open (không mật khẩu)</option><option value="wpa2-psk">wpa2-psk</option></select>
+        </label>
+        <label id="passRow" hidden>Mật khẩu Wi-Fi (8-63 ký tự)<input id="fPass" type="password" autocomplete="new-password" placeholder="để trống = giữ mật khẩu cũ"></label>
+        <div class="row"><button class="btn primary">Áp dụng lên tất cả AP</button><button type="button" id="fReset" class="btn">Xóa form</button></div>
+        <p class="muted small">Lưu vào config.yaml rồi áp dụng lên mọi AP. SSID đã có thì được cập nhật, chưa có thì tạo mới.</p>
+      </form>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Nhật ký tác vụ</h2><span id="jobState" class="muted"></span></div>
+      <pre id="log" class="log">Chưa có tác vụ nào.</pre>
+      <div id="results"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-head"><h2>Lịch bật / tắt SSID</h2><span id="schedNow" class="muted"></span></div>
+    <p class="muted small">Ví dụ: SSID khách chỉ phát trong giờ hành chính, ngoài giờ tự tắt. Lịch chỉ chạy khi chương trình web đang mở.</p>
+    <form id="schedForm" class="stack">
+      <div class="row">
+        <label>SSID<input id="sSsid" list="ssidList" maxlength="12" required placeholder="vd GUEST-WIFI"><datalist id="ssidList"></datalist></label>
+        <label>Bật lúc<input id="sOn" type="time" value="07:30" required></label>
+        <label>Tắt lúc<input id="sOff" type="time" value="17:30" required></label>
+      </div>
+      <div class="days" id="sDays"></div>
+      <div class="row">
+        <button class="btn primary">+ Thêm lịch</button>
+        <button type="button" id="dWork" class="btn small">Thứ 2 - Thứ 6</button>
+        <button type="button" id="dAll" class="btn small">Mọi ngày</button>
+      </div>
+    </form>
+    <div class="table-wrap"><table id="schedTable"></table></div>
+  </section>
+
+  <section class="card">
+    <nav class="tabs">
+      <button class="tab on" data-tab="history">Lịch sử thay đổi</button>
+      <button class="tab" data-tab="snaps">Snapshot &amp; khôi phục</button>
+      {% if mock %}<button class="tab" data-tab="mock">Giả lập lỗi</button>{% endif %}
+    </nav>
+    <div id="tab-history" class="pane"></div>
+    <div id="tab-snaps" class="pane" hidden></div>
+    {% if mock %}<div id="tab-mock" class="pane" hidden></div>{% endif %}
+  </section>
+</main>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
